@@ -10,6 +10,8 @@ export interface AiProviderResult {
   provider: AiProvider;
   proveedor: string;
   modelo: string;
+  /** Diagnóstico: de dónde salió la config ("ok" = Strapi; si no, el motivo del fallback). */
+  strapiEstado: string;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface AiProviderResult {
  * Strapi se aplica en el siguiente mensaje, sin reiniciar nada.
  */
 export async function getAiProvider(): Promise<AiProviderResult> {
-  const strapiConfig = await getAiConfigFromStrapi();
+  const { config: strapiConfig, estado: strapiEstado } = await getAiConfigFromStrapi();
   const config = useRuntimeConfig();
 
   const providerName = (
@@ -42,6 +44,7 @@ export async function getAiProvider(): Promise<AiProviderResult> {
       provider: createGeminiProvider(apiKey, modelo),
       proveedor: "gemini",
       modelo,
+      strapiEstado,
     };
   }
 
@@ -57,6 +60,7 @@ export async function getAiProvider(): Promise<AiProviderResult> {
       provider: createOpenAiProvider(apiKey, modelo),
       proveedor: "openai",
       modelo,
+      strapiEstado,
     };
   }
 
@@ -73,6 +77,7 @@ export async function getAiProvider(): Promise<AiProviderResult> {
       provider: createAnthropicProvider(apiKey, modelo),
       proveedor: "anthropic",
       modelo,
+      strapiEstado,
     };
   }
 

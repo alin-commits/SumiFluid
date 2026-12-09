@@ -100,6 +100,13 @@ export default defineEventHandler(async (event) => {
   const startedAt = Date.now();
   const config = useRuntimeConfig();
 
+  // Se resuelven fuera del try para que el catch también pueda registrar qué
+  // proveedor se intentó realmente y por qué (diagnóstico "strapiEstado"),
+  // en vez del valor fijo de la variable de entorno.
+  let proveedor = "desconocido";
+  let modelo: string | undefined;
+  let strapiEstado = "no-resuelto";
+
   try {
     const ultimoMensaje = [...result.data.messages]
       .reverse()
@@ -122,8 +129,12 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    const { provider, proveedor, modelo } = await getAiProvider();
-    const { text: reply, tokensEntrada, tokensSalida } = await provider.chat(
+    const aiProvider = await getAiProvider();
+    proveedor = aiProvider.proveedor;
+    modelo = aiProvider.modelo;
+    strapiEstado = aiProvider.strapiEstado;
+
+    const { text: reply, tokensEntrada, tokensSalida } = await aiProvider.provider.chat(
       result.data.messages,
       systemPrompt,
     );
@@ -143,11 +154,14 @@ export default defineEventHandler(async (event) => {
   } catch (error: unknown) {
     console.error("Error en chat AI:", error);
 
+    const errorBase = error instanceof Error ? error.message : "Error desconocido";
+
     logChatInteraction({
       mensajes: result.data.messages.length,
       exito: false,
-      errorMensaje: error instanceof Error ? error.message.slice(0, 200) : "Error desconocido",
-      proveedor: config.aiProvider,
+      errorMensaje: `[strapi:${strapiEstado}] ${errorBase}`.slice(0, 250),
+      proveedor,
+      modelo,
       duracionMs: Date.now() - startedAt,
     });
 

@@ -7,8 +7,14 @@ export interface AiStrapiConfig {
   apiKey: string;
 }
 
+export interface AiStrapiLookup {
+  config: AiStrapiConfig | null;
+  /** Motivo por el que config es null, o "ok" si se resolvió bien. Para diagnóstico. */
+  estado: string;
+}
+
 const CACHE_TTL_MS = 30_000;
-let cached: { value: AiStrapiConfig | null; fetchedAt: number } | null = null;
+let cached: { value: AiStrapiLookup; fetchedAt: number } | null = null;
 
 /**
  * Los tokens de API de Strapi rondan los 256 caracteres, por encima del
@@ -18,41 +24,47 @@ let cached: { value: AiStrapiConfig | null; fetchedAt: number } | null = null;
  * configurado, de la variable de entorno simple (válida en local, donde el
  * .env no tiene esa restricción).
  */
-function resolveStrapiAiConfigToken(): string {
+function resolveStrapiAiConfigToken(): { token: string; estado?: string } {
   const config = useRuntimeConfig();
 
   if (config.strapiAiConfigTokenFile) {
     try {
-      return readFileSync(resolve(config.strapiAiConfigTokenFile), "utf8").trim();
+      const token = readFileSync(resolve(config.strapiAiConfigTokenFile), "utf8").trim();
+      if (!token) return { token: "", estado: "archivo-vacio" };
+      return { token };
     } catch (error) {
-      console.error(
-        `No se pudo leer STRAPI_AI_CONFIG_TOKEN_FILE ("${config.strapiAiConfigTokenFile}"):`,
-        error,
-      );
-      return "";
+      return {
+        token: "",
+        estado: `no-se-pudo-leer-archivo:${error instanceof Error ? error.message : "error desconocido"}`,
+      };
     }
   }
 
-  return config.strapiAiConfigToken || "";
+  if (config.strapiAiConfigToken) {
+    return { token: config.strapiAiConfigToken };
+  }
+
+  return { token: "", estado: "sin-token-configurado" };
 }
 
 /**
  * Lee la configuración del asistente (proveedor, modelo, api key) desde el
  * single type "configuracion-ia" de Strapi, para poder cambiarla desde el
  * panel sin tocar código ni redesplegar. Si Strapi no responde o el token no
- * está configurado, devuelve null y el llamante cae a las variables de
- * entorno (NUXT_PUBLIC_STRAPI_URL / AI_PROVIDER / etc.) como respaldo.
+ * está configurado, devuelve config: null (con el motivo en "estado") y el
+ * llamante cae a las variables de entorno como respaldo.
  */
-export async function getAiConfigFromStrapi(): Promise<AiStrapiConfig | null> {
+export async function getAiConfigFromStrapi(): Promise<AiStrapiLookup> {
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
     return cached.value;
   }
 
   const config = useRuntimeConfig();
-  const token = resolveStrapiAiConfigToken();
+  const { token, estado: tokenEstado } = resolveStrapiAiConfigToken();
   if (!token) {
-    cached = { value: null, fetchedAt: Date.now() };
-    return null;
+    const value: AiStrapiLookup = { config: null, estado: tokenEstado ?? "sin-token" };
+    cached = { value, fetchedAt: Date.now() };
+    return value;
   }
 
   try {
@@ -61,27 +73,35 @@ export async function getAiConfigFromStrapi(): Promise<AiStrapiConfig | null> {
     });
 
     if (!res.ok) {
-      cached = { value: null, fetchedAt: Date.now() };
-      return null;
+      const value: AiStrapiLookup = {
+        config: null,
+        estado: `strapi-respondio-${res.status}`,
+      };
+      cached = { value, fetchedAt: Date.now() };
+      return value;
     }
 
     const json = await res.json();
     const data = json?.data;
 
     if (!data?.proveedor || !data?.modelo || !data?.apiKey) {
-      cached = { value: null, fetchedAt: Date.now() };
-      return null;
+      const value: AiStrapiLookup = { config: null, estado: "campos-incompletos-en-strapi" };
+      cached = { value, fetchedAt: Date.now() };
+      return value;
     }
 
-    const value: AiStrapiConfig = {
-      proveedor: data.proveedor,
-      modelo: data.modelo,
-      apiKey: data.apiKey,
+    const value: AiStrapiLookup = {
+      config: { proveedor: data.proveedor, modelo: data.modelo, apiKey: data.apiKey },
+      estado: "ok",
     };
     cached = { value, fetchedAt: Date.now() };
     return value;
-  } catch {
-    cached = { value: null, fetchedAt: Date.now() };
-    return null;
+  } catch (error) {
+    const value: AiStrapiLookup = {
+      config: null,
+      estado: `fetch-fallo:${error instanceof Error ? error.message : "error desconocido"}`,
+    };
+    cached = { value, fetchedAt: Date.now() };
+    return value;
   }
 }
