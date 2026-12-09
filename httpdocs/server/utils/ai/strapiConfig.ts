@@ -73,9 +73,15 @@ export async function getAiConfigFromStrapi(): Promise<AiStrapiLookup> {
     });
 
     if (!res.ok) {
+      // Diagnóstico temporal: expone longitud y extremos del token leído
+      // (no el valor completo) para comparar con el token que debería ser.
+      const huella =
+        token.length > 16
+          ? `${token.slice(0, 8)}...${token.slice(-8)}`
+          : "(muy corto)";
       const value: AiStrapiLookup = {
         config: null,
-        estado: `strapi-respondio-${res.status}`,
+        estado: `strapi-respondio-${res.status}-token(len${token.length}:${huella})`,
       };
       cached = { value, fetchedAt: Date.now() };
       return value;
