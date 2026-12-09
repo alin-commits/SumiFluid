@@ -96,9 +96,11 @@ watch(isOpen, (open) => {
               <NuxtLink
                 v-else-if="node.type === 'link'"
                 :to="node.url"
-                class="chat-link"
-                >{{ node.text }}</NuxtLink
+                class="chat-link mono"
               >
+                <span>{{ node.text }}</span>
+                <Icon name="lucide:arrow-right" class="chat-link-icon" />
+              </NuxtLink>
               <div v-else-if="node.type === 'producto'" class="chat-producto-card">
                 <div class="chat-producto-info">
                   <p class="chat-producto-nombre">{{ node.nombre }}</p>
@@ -277,25 +279,33 @@ watch(isOpen, (open) => {
 .chat-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin: 0.3rem 0.3rem 0.1rem 0;
-  padding: 0.45rem 0.8rem;
-  border-radius: 20px;
-  background: var(--accent);
-  color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-  vertical-align: middle;
-  transition: background 0.2s;
-
-  &::after {
-    content: "→";
-  }
-}
-.chat-link:hover {
+  gap: 0.5rem;
+  margin: 0.35rem 0.4rem 0.15rem 0;
+  padding: 0.55rem 0.85rem;
   background: var(--ink);
   color: #fff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  vertical-align: middle;
+  transition:
+    background 0.2s ease,
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+.chat-link:hover {
+  background: var(--accent-ink);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(18, 40, 76, 0.22);
+}
+.chat-link-icon {
+  flex-shrink: 0;
+  transition: transform 0.25s var(--ease);
+}
+.chat-link:hover .chat-link-icon {
+  transform: translateX(3px);
 }
 
 .chat-producto-card {
@@ -304,7 +314,6 @@ watch(isOpen, (open) => {
   padding: 0.7rem 0.8rem;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 10px;
 }
 .chat-producto-nombre {
   font-size: 0.85rem;
@@ -324,32 +333,36 @@ watch(isOpen, (open) => {
 }
 .chat-producto-ver,
 .chat-producto-anadir {
-  padding: 0.4rem 0.7rem;
-  border-radius: 16px;
-  font-size: 0.74rem;
-  font-weight: 700;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
   border: 1px solid var(--line);
-  background: #fff;
+  background: transparent;
   color: var(--ink);
 }
 .chat-producto-ver:hover {
   border-color: var(--ink);
 }
 .chat-producto-anadir {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--ink);
-}
-.chat-producto-anadir:hover {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
 }
+.chat-producto-anadir:hover {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
 .chat-producto-anadir.anadido {
-  background: #16a34a;
-  border-color: #16a34a;
+  background: var(--ok);
+  border-color: var(--ok);
   color: #fff;
 }
 
@@ -399,20 +412,21 @@ watch(isOpen, (open) => {
 }
 
 .chat-quick-reply {
-  padding: 0.55rem 0.7rem;
-  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
   background: #fff;
   color: var(--ink);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
 }
 .chat-quick-reply:hover:not(:disabled) {
-  border-color: var(--accent);
-  background: var(--bg-2);
+  border-color: var(--ink);
+  background: var(--bg);
 }
 .chat-quick-reply:disabled {
   opacity: 0.5;
