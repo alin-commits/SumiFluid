@@ -1,0 +1,29 @@
+{
+  "kind": "singleType",
+  "collectionName": "configuracion_ias",
+  "info": {
+    "singularName": "configuracion-ia",
+    "pluralName": "configuracion-ias",
+    "displayName": "Configuración IA"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "proveedor": {
+      "type": "enumeration",
+      "enum": ["gemini", "openai", "anthropic"],
+      "default": "gemini",
+      "required": true
+    },
+    "modelo": {
+      "type": "string",
+      "required": true
+    },
+    "apiKey": {
+      "type": "string",
+      "required": true
+    }
+  }
+}

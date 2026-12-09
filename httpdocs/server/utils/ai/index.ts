@@ -1,40 +1,82 @@
 import type { AiProvider } from "./types";
+import { createAnthropicProvider } from "./providers/anthropic";
 import { createGeminiProvider } from "./providers/gemini";
 import { createOpenAiProvider } from "./providers/openai";
+import { getAiConfigFromStrapi } from "./strapiConfig";
 
 export type { AiProvider, ChatMessage } from "./types";
 
-let cachedProvider: AiProvider | null = null;
+export interface AiProviderResult {
+  provider: AiProvider;
+  proveedor: string;
+  modelo: string;
+}
 
-export function getAiProvider(): AiProvider {
-  if (cachedProvider) return cachedProvider;
-
+/**
+ * Construye el proveedor de IA activo. Prioriza la configuración guardada en
+ * el panel de Strapi ("configuracion-ia"); si no hay ninguna (o Strapi no
+ * responde), cae a las variables de entorno AI_PROVIDER / *_API_KEY / *_MODEL.
+ * No se cachea el proveedor entre peticiones: así un cambio guardado en
+ * Strapi se aplica en el siguiente mensaje, sin reiniciar nada.
+ */
+export async function getAiProvider(): Promise<AiProviderResult> {
+  const strapiConfig = await getAiConfigFromStrapi();
   const config = useRuntimeConfig();
-  const providerName = (config.aiProvider || "gemini").toLowerCase();
+
+  const providerName = (
+    strapiConfig?.proveedor ||
+    config.aiProvider ||
+    "gemini"
+  ).toLowerCase();
 
   if (providerName === "gemini") {
-    if (!config.geminiApiKey) {
-      throw new Error("Missing GEMINI_API_KEY env var");
+    const apiKey = strapiConfig?.apiKey || config.geminiApiKey;
+    const modelo =
+      strapiConfig?.modelo || config.geminiModel || "gemini-flash-lite-latest";
+    if (!apiKey) {
+      throw new Error(
+        "Falta la API key de Gemini (configúrala en Strapi > Configuración IA, o en GEMINI_API_KEY)",
+      );
     }
-    cachedProvider = createGeminiProvider(
-      config.geminiApiKey,
-      config.geminiModel || "gemini-2.5-flash",
-    );
-    return cachedProvider;
+    return {
+      provider: createGeminiProvider(apiKey, modelo),
+      proveedor: "gemini",
+      modelo,
+    };
   }
 
   if (providerName === "openai") {
-    if (!config.openaiApiKey) {
-      throw new Error("Missing OPENAI_API_KEY env var");
+    const apiKey = strapiConfig?.apiKey || config.openaiApiKey;
+    const modelo = strapiConfig?.modelo || config.openaiModel || "gpt-4o-mini";
+    if (!apiKey) {
+      throw new Error(
+        "Falta la API key de OpenAI (configúrala en Strapi > Configuración IA, o en OPENAI_API_KEY)",
+      );
     }
-    cachedProvider = createOpenAiProvider(
-      config.openaiApiKey,
-      config.openaiModel || "gpt-4o-mini",
-    );
-    return cachedProvider;
+    return {
+      provider: createOpenAiProvider(apiKey, modelo),
+      proveedor: "openai",
+      modelo,
+    };
+  }
+
+  if (providerName === "anthropic") {
+    const apiKey = strapiConfig?.apiKey || config.anthropicApiKey;
+    const modelo =
+      strapiConfig?.modelo || config.anthropicModel || "claude-opus-5-5";
+    if (!apiKey) {
+      throw new Error(
+        "Falta la API key de Anthropic (configúrala en Strapi > Configuración IA, o en ANTHROPIC_API_KEY)",
+      );
+    }
+    return {
+      provider: createAnthropicProvider(apiKey, modelo),
+      proveedor: "anthropic",
+      modelo,
+    };
   }
 
   throw new Error(
-    `Unknown AI_PROVIDER "${providerName}". Expected "gemini" or "openai".`,
+    `Proveedor de IA desconocido "${providerName}". Debe ser "gemini", "openai" o "anthropic".`,
   );
 }

@@ -122,7 +122,7 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    const provider = getAiProvider();
+    const { provider, proveedor, modelo } = await getAiProvider();
     const { text: reply, tokensEntrada, tokensSalida } = await provider.chat(
       result.data.messages,
       systemPrompt,
@@ -131,8 +131,8 @@ export default defineEventHandler(async (event) => {
     logChatInteraction({
       mensajes: result.data.messages.length,
       exito: true,
-      proveedor: config.aiProvider,
-      modelo: config.aiProvider === "openai" ? config.openaiModel : config.geminiModel,
+      proveedor,
+      modelo,
       duracionMs: Date.now() - startedAt,
       productoSugerido: reply.includes("{{producto:"),
       tokensEntrada,

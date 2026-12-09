@@ -40,6 +40,13 @@ export default defineNuxtConfig({
     geminiModel: process.env.GEMINI_MODEL || "gemini-flash-lite-latest",
     openaiApiKey: process.env.OPENAI_API_KEY || "",
     openaiModel: process.env.OPENAI_MODEL || "gpt-4o-mini",
+    anthropicApiKey: process.env.ANTHROPIC_API_KEY || "",
+    anthropicModel: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
+    // Token de Strapi (tipo "Solo lectura") para leer el single type
+    // "Configuración IA" en cada mensaje de chat. Si no está configurado, o
+    // si aún no se ha guardado nada en ese panel, el chat usa las variables
+    // de entorno de arriba como respaldo.
+    strapiAiConfigToken: process.env.STRAPI_AI_CONFIG_TOKEN || "",
     // Token de Strapi con permiso único de "create" sobre chat-log, usado para
     // alimentar el panel de estadísticas del asistente. Sin él, el registro
     // simplemente se desactiva (no afecta al funcionamiento del chat).
