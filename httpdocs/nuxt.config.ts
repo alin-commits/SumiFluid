@@ -46,7 +46,13 @@ export default defineNuxtConfig({
     // "Configuración IA" en cada mensaje de chat. Si no está configurado, o
     // si aún no se ha guardado nada en ese panel, el chat usa las variables
     // de entorno de arriba como respaldo.
+    // Los tokens de Strapi (~256 caracteres) superan el límite de 255 del
+    // panel de variables de entorno de Plesk: en producción, usa
+    // STRAPI_AI_CONFIG_TOKEN_FILE con la ruta a un archivo que contenga el
+    // token (sin límite de longitud). STRAPI_AI_CONFIG_TOKEN (el valor
+    // directo) sigue funcionando para desarrollo local.
     strapiAiConfigToken: process.env.STRAPI_AI_CONFIG_TOKEN || "",
+    strapiAiConfigTokenFile: process.env.STRAPI_AI_CONFIG_TOKEN_FILE || "",
     // Token de Strapi con permiso único de "create" sobre chat-log, usado para
     // alimentar el panel de estadísticas del asistente. Sin él, el registro
     // simplemente se desactiva (no afecta al funcionamiento del chat).
