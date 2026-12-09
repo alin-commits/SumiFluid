@@ -33,19 +33,10 @@ const googleAnalyticsId = process.env.NUXT_PUBLIC_GA_ID || "G-926GHL8TSN";
 
 export default defineNuxtConfig({
   runtimeConfig: {
-    // Server-only: never exposed to the client. Swap providers by changing
-    // AI_PROVIDER + the matching API key env var — no code changes needed.
-    aiProvider: process.env.AI_PROVIDER || "gemini",
-    geminiApiKey: process.env.GEMINI_API_KEY || "",
-    geminiModel: process.env.GEMINI_MODEL || "gemini-flash-lite-latest",
-    openaiApiKey: process.env.OPENAI_API_KEY || "",
-    openaiModel: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    anthropicApiKey: process.env.ANTHROPIC_API_KEY || "",
-    anthropicModel: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
-    // Token de Strapi (tipo "Solo lectura") para leer el single type
-    // "Configuración IA" en cada mensaje de chat. Si no está configurado, o
-    // si aún no se ha guardado nada en ese panel, el chat usa las variables
-    // de entorno de arriba como respaldo.
+    // Server-only: never exposed to the client. El proveedor/modelo/api key
+    // del asistente de IA viven en Strapi ("Configuración IA"), no aquí — así
+    // se cambian desde el panel sin tocar código ni redesplegar.
+    // Token de Strapi (tipo "Solo lectura") para leer ese single type.
     // Los tokens de Strapi (~256 caracteres) superan el límite de 255 del
     // panel de variables de entorno de Plesk: en producción, usa
     // STRAPI_AI_CONFIG_TOKEN_FILE con la ruta a un archivo que contenga el

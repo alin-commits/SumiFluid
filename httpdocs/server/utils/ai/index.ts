@@ -10,78 +10,58 @@ export interface AiProviderResult {
   provider: AiProvider;
   proveedor: string;
   modelo: string;
-  /** Diagnóstico: de dónde salió la config ("ok" = Strapi; si no, el motivo del fallback). */
+  /** Diagnóstico: "ok" si la config vino de Strapi correctamente. */
   strapiEstado: string;
 }
 
 /**
- * Construye el proveedor de IA activo. Prioriza la configuración guardada en
- * el panel de Strapi ("configuracion-ia"); si no hay ninguna (o Strapi no
- * responde), cae a las variables de entorno AI_PROVIDER / *_API_KEY / *_MODEL.
- * No se cachea el proveedor entre peticiones: así un cambio guardado en
- * Strapi se aplica en el siguiente mensaje, sin reiniciar nada.
+ * Construye el proveedor de IA activo a partir del single type "Configuración
+ * IA" de Strapi (proveedor, modelo, api key) — es la única fuente, sin plan B
+ * por variables de entorno: así un fallo se ve de inmediato en vez de caer en
+ * silencio a un proveedor antiguo. No se cachea el proveedor entre
+ * peticiones: un cambio guardado en Strapi se aplica en el siguiente
+ * mensaje, sin reiniciar nada.
  */
 export async function getAiProvider(): Promise<AiProviderResult> {
-  const { config: strapiConfig, estado: strapiEstado } = await getAiConfigFromStrapi();
-  const config = useRuntimeConfig();
+  const { config: strapiConfig, estado } = await getAiConfigFromStrapi();
 
-  const providerName = (
-    strapiConfig?.proveedor ||
-    config.aiProvider ||
-    "gemini"
-  ).toLowerCase();
+  if (!strapiConfig) {
+    throw new Error(
+      `No se pudo leer "Configuración IA" desde Strapi (${estado}). Revisa el panel en Strapi y el token STRAPI_AI_CONFIG_TOKEN_FILE.`,
+    );
+  }
+
+  const providerName = strapiConfig.proveedor.toLowerCase();
+  const { modelo, apiKey } = strapiConfig;
 
   if (providerName === "gemini") {
-    const apiKey = strapiConfig?.apiKey || config.geminiApiKey;
-    const modelo =
-      strapiConfig?.modelo || config.geminiModel || "gemini-flash-lite-latest";
-    if (!apiKey) {
-      throw new Error(
-        "Falta la API key de Gemini (configúrala en Strapi > Configuración IA, o en GEMINI_API_KEY)",
-      );
-    }
     return {
       provider: createGeminiProvider(apiKey, modelo),
       proveedor: "gemini",
       modelo,
-      strapiEstado,
+      strapiEstado: estado,
     };
   }
 
   if (providerName === "openai") {
-    const apiKey = strapiConfig?.apiKey || config.openaiApiKey;
-    const modelo = strapiConfig?.modelo || config.openaiModel || "gpt-4o-mini";
-    if (!apiKey) {
-      throw new Error(
-        "Falta la API key de OpenAI (configúrala en Strapi > Configuración IA, o en OPENAI_API_KEY)",
-      );
-    }
     return {
       provider: createOpenAiProvider(apiKey, modelo),
       proveedor: "openai",
       modelo,
-      strapiEstado,
+      strapiEstado: estado,
     };
   }
 
   if (providerName === "anthropic") {
-    const apiKey = strapiConfig?.apiKey || config.anthropicApiKey;
-    const modelo =
-      strapiConfig?.modelo || config.anthropicModel || "claude-opus-5-5";
-    if (!apiKey) {
-      throw new Error(
-        "Falta la API key de Anthropic (configúrala en Strapi > Configuración IA, o en ANTHROPIC_API_KEY)",
-      );
-    }
     return {
       provider: createAnthropicProvider(apiKey, modelo),
       proveedor: "anthropic",
       modelo,
-      strapiEstado,
+      strapiEstado: estado,
     };
   }
 
   throw new Error(
-    `Proveedor de IA desconocido "${providerName}". Debe ser "gemini", "openai" o "anthropic".`,
+    `Proveedor de IA desconocido "${providerName}" en Strapi. Debe ser "gemini", "openai" o "anthropic".`,
   );
 }
